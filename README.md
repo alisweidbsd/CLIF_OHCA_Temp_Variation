@@ -70,6 +70,14 @@ Synthetic test: `"cohort_mode": "synthetic_standin"` with `data_directory` at th
 [CLIF synthetic data set](https://clif-icu.com) runs everything end to end into
 `output/synthetic_demo/` with a `SYNTHETIC_` prefix and a red banner. Those results are **not** OHCA results.
 
+## Developer checks
+
+```bash
+uv run pytest                                 # unit tests on hand-built examples (no CLIF data)
+uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py   # notebook structure
+OHCA_CONFIG_PATH=<synthetic config> uv run python run_all.py   # full synthetic run
+```
+
 ## What runs, in order
 
 | Step | Notebook (`code/`) | Question | Shared output folder |
@@ -142,19 +150,6 @@ leaves the site.
 3. A second person at the site reviews the folder.
 4. Send `output/final_no_phi/` (zipped) to the lead site. Nothing else.
 
-## Coordinating center (lead site only)
-
-`coordinating_center/` pools the sites' aggregate outputs: fever curves per year with one line per site
-plus the pooled curve, fever AUC per year, and a random-effects meta-analysis of notebook 08's Cox
-hazard ratios (`08d`). See `coordinating_center/README.md`. Sites do not need to run it.
-
-## Developer checks
-
-```bash
-uv run pytest                                 # unit tests on hand-built examples (no CLIF data)
-uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py   # notebook structure
-OHCA_CONFIG_PATH=<synthetic config> uv run python run_all.py   # full synthetic run
-```
 
 ## Troubleshooting
 
