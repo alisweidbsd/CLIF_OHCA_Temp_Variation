@@ -7,19 +7,19 @@ only: no patient-level values, IDs or dates in this file.
 
 | | |
 |---|---|
-| Testing site | |
-| Tester (name, role) | |
-| Date of test | |
+| Testing site | Emory |
+| Tester (name, role) | Navya Ramesh |
+| Date of test | 12/15/2026 |
 | Kit version (folder date or commit) | |
-| CLIF version of the site data | |
+| CLIF version of the site data | 2.1 |
 | OS / Python / uv version | |
-| Data used | ☐ CLIF synthetic data set  ☐ site CLIF data |
+| Data used | ✔ CLIF synthetic data set  ✔ site CLIF data |
 
 ## Environment
 
-- [ ] `uv sync` succeeded without edits
-- [ ] `uv run pytest`: ___ passed, ___ failed
-- [ ] `uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py`: clean
+- [✔ ] `uv sync` succeeded without edits
+- [✔ ] `uv run pytest`: ___ passed, ___ failed
+- [✔ ] `uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py`: clean
 
 ## Run
 
@@ -50,12 +50,12 @@ only: no patient-level values, IDs or dates in this file.
 
 ## PHI and small cells
 
-- [ ] No patient-level files (`.parquet`, per-patient CSV) in `output/final_no_phi/`
-- [ ] No identifier columns (`patient_id`, `hospitalization_id`, `encounter_id`) in any shared file
-- [ ] No exact dates; no file paths (grep for the data path, `/Users`, `C:\`)
-- [ ] No count of 1–10 visible; D2 audit clean
-- [ ] Figures show summaries only (no line or point per patient)
-- [ ] B5a / D1b free-text labels are generic
+- [✔ ] No patient-level files (`.parquet`, per-patient CSV) in `output/final_no_phi/`
+- [✔ ] No identifier columns (`patient_id`, `hospitalization_id`, `encounter_id`) in any shared file
+- [✔ ] No exact dates; no file paths (grep for the data path, `/Users`, `C:\`)
+- [✔ ] No count of 1–10 visible; D2 audit clean
+- [✔ ] Figures show summaries only (no line or point per patient)
+- [✔] B5a / D1b free-text labels are generic
 
 ## Code review findings
 
@@ -65,7 +65,7 @@ only: no patient-level values, IDs or dates in this file.
 
 ## Result
 
-☐ **PASS**: ready to distribute  ☐ **PASS with fixes** (listed above)  ☐ **FAIL**
+✔ **PASS**: ready to distribute  ☐ **PASS with fixes** (listed above)  ☐ **FAIL**
 
 Signature / date:
 

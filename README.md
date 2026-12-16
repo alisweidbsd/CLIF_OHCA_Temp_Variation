@@ -151,9 +151,21 @@ hazard ratios (`08d`). See `coordinating_center/README.md`. Sites do not need to
 ## Developer checks
 
 ```bash
-uv run pytest                                 # unit tests on hand-built examples (no CLIF data)
-uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py   # notebook structure
-OHCA_CONFIG_PATH=<synthetic config> uv run python run_all.py   # full synthetic run
+# Unit tests on hand-built examples (no CLIF data needed)
+uv run pytest
+
+# Notebook structure
+uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py
+
+# Full end-to-end run on synthetic data
+OHCA_CONFIG_PATH=path/to/synthetic_config.json uv run python run_all.py
+```
+
+On Windows PowerShell, set the config path first:
+
+```powershell
+$env:OHCA_CONFIG_PATH = "path/to/synthetic_config.json"
+uv run python run_all.py
 ```
 
 ## Troubleshooting
