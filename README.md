@@ -70,6 +70,14 @@ Synthetic test: `"cohort_mode": "synthetic_standin"` with `data_directory` at th
 [CLIF synthetic data set](https://clif-icu.com) runs everything end to end into
 `output/synthetic_demo/` with a `SYNTHETIC_` prefix and a red banner. Those results are **not** OHCA results.
 
+## Developer checks
+
+```bash
+uv run pytest                                 # unit tests on hand-built examples (no CLIF data)
+uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py   # notebook structure
+OHCA_CONFIG_PATH=<synthetic config> uv run python run_all.py   # full synthetic run
+```
+
 ## What runs, in order
 
 | Step | Notebook (`code/`) | Question | Shared output folder |
@@ -167,6 +175,7 @@ On Windows PowerShell, set the config path first:
 $env:OHCA_CONFIG_PATH = "path/to/synthetic_config.json"
 uv run python run_all.py
 ```
+=======
 
 ## Troubleshooting
 
