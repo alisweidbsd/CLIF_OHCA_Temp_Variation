@@ -53,22 +53,37 @@ A missing optional table drops only the parts that need it (the notebook says so
 
 ## Quick start for a site
 
-1. Install [uv](https://docs.astral.sh/uv/). It downloads its own Python 3.12 for this project.
-2. In this folder: `uv sync` (installs the exact versions in `uv.lock`).
-3. Copy `config/config_template.json` to `config/config.json`; set at least `site_name` (capital
-   letters and digits only, e.g. `UCMC`: it prefixes every shared file and the audit finds files by it),
-   `data_directory` (the folder that directly holds `clif_<table>.parquet`) and `timezone`.
-   Keep `cohort_mode` = `"ohca_icd"`. Every key is explained inside the template.
-4. `uv run python code/00_data_checks.py` and review `output/final_no_phi/00-10_main_study/*_00*`.
-5. `uv run python run_all.py`: runs every notebook in order (00 → 12, then D1), stops at the first
-   error, styles the tables and runs the disclosure audit (D2). Expect a few minutes; the slowest
-   steps are the bootstrap CIs (`bootstrap_reps`, default 1000). Resume with `--from 11`.
-6. Review `output/final_no_phi/` (see **Before you share**), then send that folder, and nothing else,
-   to the lead site.
+```bash
+# 1. Install uv (once): https://docs.astral.sh/uv/
+#    It downloads its own Python 3.12 for this project.
 
-Synthetic test: `"cohort_mode": "synthetic_standin"` with `data_directory` at the
-[CLIF synthetic data set](https://clif-icu.com) runs everything end to end into
-`output/synthetic_demo/` with a `SYNTHETIC_` prefix and a red banner. Those results are **not** OHCA results.
+# 2. Get the code and install the exact versions from uv.lock (once)
+git clone https://github.com/alisweidbsd/CLIF_OHCA_Temp_Variation.git
+cd CLIF_OHCA_Temp_Variation
+uv sync
+
+# 3. Create the site config (once), then edit it
+cp config/config_template.json config/config.json
+#    Set at least:
+#      site_name       capital letters and digits only, e.g. UCMC
+#                      (prefixes every shared file; the audit finds files by it)
+#      data_directory  folder that directly holds clif_<table>.parquet
+#      timezone        IANA name, e.g. America/New_York
+#    Keep cohort_mode = "ohca_icd". Every key is explained in the template.
+
+# 4. Check the data, then review output/final_no_phi/00-10_main_study/*_00*
+uv run python code/00_data_checks.py
+
+# 5. Run every notebook in order (00 → 12, then D1), style the tables
+#    and run the disclosure audit (D2). Stops at the first error.
+#    Takes a few minutes; the bootstrap CIs are the slowest step.
+uv run python run_all.py
+
+# 6. Review output/final_no_phi/ (see "Before you share"),
+#    then send that folder, and nothing else, to the lead site.
+```
+
+**Synthetic test:** set `"cohort_mode": "synthetic_standin"` and point `data_directory` at the [CLIF synthetic data set](https://clif-icu.com). Everything runs end to end into `output/synthetic_demo/`, with a `SYNTHETIC_` prefix and a red banner. These are **not** OHCA results.
 
 ## Developer checks
 
