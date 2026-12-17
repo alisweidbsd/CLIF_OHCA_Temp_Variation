@@ -1,78 +1,50 @@
 {
-  "_how_to_use": "Copy this file to config/config.json (same folder) and edit the values for your site. config.json is gitignored and never shared. Keys starting with '_' are notes and are ignored by the code.",
-  "site_name": "SITE",
-  "_site_name": "Short site code, capital letters and digits only (e.g. UCMC, RUSH1). It prefixes every shared output file ({site_name}_01b_cohort_funnel.csv); the disclosure audit and the coordinating center find files by it.",
-  "data_directory": "/path/to/your/CLIF-2.1/parquet/folder",
-  "_data_directory": "Full path of the folder on this computer that directly holds the clif_<table>.parquet files (CLIF 2.1; not in subfolders). The data are only read, never copied or changed. Files named clif_<table>_2.1_beta.parquet / _2.1_concept.parquet (synthetic release naming) are also recognised. On Windows write the path with forward slashes (C:/CLIF/data) or doubled backslashes (C:\\CLIF\\data).",
-  "timezone": "America/Chicago",
-  "_timezone": "Your site's local time zone (IANA name). CLIF timestamps are stored in UTC; this zone is only used to assign calendar years/quarters for the secular-trend notebook, and to interpret any timestamp stored without a zone.",
+  "site_name": "site",
+  "data_directory": "path/for/2.1/tables",
+  "timezone": "America/New_York",
+
   "cohort_mode": "ohca_icd",
-  "_cohort_mode": "'ohca_icd' = real study cohort (ICD-9/10 cardiac-arrest codes present on admission). 'synthetic_standin' = development-only post-arrest-like cohort for the CLIF synthetic data set, which has no cardiac-arrest codes. Synthetic results are never study results.",
   "analysis_cohort": "primary",
-  "_analysis_cohort": "'primary' (cardiac-arrest codes I46.x / 427.5) or 'expanded' (adds VF/VFL or anoxic brain injury codes + ventilation within 24 h). Used by notebooks 02-10.",
   "include_osh_transfers": false,
-  "_include_osh_transfers": "Time zero is ED arrival. Transfers from an outside hospital have no ED arrival at your site, so they are excluded by default. true = keep them, using hospital admission time as their time zero (flagged in outputs).",
   "time_zero_rule": "ed_or_first_vital",
-  "_time_zero_rule": "Time zero (ED arrival). 'ed_or_first_vital' (study definition) = whichever comes first: the ED arrival timestamp (first ADT location_category = 'ed' in_dttm) or the first vital sign (heart rate, SBP, DBP, MAP, SpO2, respiratory rate, temperature; not height/weight) charted no more than time_zero_vital_lookback_min before it. 'adt_ed' = ADT timestamp only (definition used before 2026-11-05).",
   "time_zero_vital_lookback_min": 60,
-  "_time_zero_vital_lookback_min": "A vital sign moves time zero only if charted at most this many minutes before the ED arrival timestamp. Earlier vital signs usually belong to an earlier part of the stay: they do not move time zero and the encounter is flagged (01g, 01e).",
   "require_imv_primary": true,
-  "_require_imv_primary": "true = the primary cohort must be on invasive mechanical ventilation within 24 h of ED arrival (comatose post-arrest patients who are TTM candidates).",
-  "temp_c_bounds": [
-    30,
-    44
-  ],
-  "_temp_c_bounds": "Plausible temperature range in deg C. Readings outside it are set to missing via clifpy's outlier handler. clifpy's generic default is 32-44; this study lowers the floor to 30 because deliberately cooled patients can truly read just under 32. Review notebook 03 (raw distribution) before changing.",
+  "temp_c_bounds": [30, 44],
   "fever_threshold_c": 38.0,
-  "_fever_threshold_c": "Fever = a reading at or above this value when fever_inclusive is true. Study definition (mentor decision 2026-11-05): >= 38.0 C. For the TTM2 / ERC-ESICM 2021 definition use 37.7 with fever_inclusive false (> 37.7).",
   "fever_inclusive": true,
-  "_fever_inclusive": "true = fever is a reading >= fever_threshold_c (study); false = strictly above it.",
   "nadir_cut_c": 34,
-  "_nadir_cut_c": "Nadir cutoff in deg C used to define the 'low nadir' group (nadir <= this value in the TTM-proxy window, ttm_proxy_window_h) in notebooks 02, 08, 09 and 10. 34 = classic hypothermia target; 36 = also counts the 36 C arm of TTM1/TTM2. Does not change the sustained-cold proxy (>= 6 h <= 34 C). After changing it, rerun notebooks 02, 08, 09, 10.",
   "ttm_proxy_window_h": 48,
-  "_ttm_proxy_window_h": "TTM-proxy window: hours after time zero over which the nadir and the TTM proxy (>= 6 hourly medians <= 34 C) are measured. Study definition (mentor decision, recorded 2026-11-11): 48 h (0-48 h); 24 h was used before. Allowed 6-72. Notebook 08 compares the nadir / TTM proxy only at landmarks at or after the end of this window (no look-ahead), so with 48 h only the 72 h landmark has them. After changing it, rerun notebooks 02-10.",
   "km_sustained_proxy": true,
-  "_km_sustained_proxy": "Notebook 08: true (study, decided 2026-11-11) = survival is also compared by the TTM proxy (>= 6 hourly medians <= 34 C in the TTM-proxy window), as a KM / log-rank stratum and a Cox exposure, next to the nadir. Same landmark rule as the nadir (72 h only with a 48 h window). false = nadir only (main study before 2026-11-11).",
-  "landmark_hours": [
-    24,
-    72
-  ],
-  "_landmark_hours": "Exposure windows / survival landmarks (hours after ED arrival). Must include 24 and 72 (notebooks 09, 10 and 12 use them); others up to 72 may be added. Notebooks 04-08 produce their outputs for each of these.",
+  "landmark_hours": [24, 72],
   "bootstrap_reps": 1000,
-  "_bootstrap_reps": "Number of bootstrap resamples (patients drawn with replacement) for 95% CIs around hourly medians.",
   "seed": 2025,
-  "_seed": "Fixed random seed so every rerun, at every site, gives identical bootstrap CIs.",
   "trial_dates": [
-    {
-      "date": "2002-02-21",
-      "label": "HACA & Bernard",
-      "note": "NEJM 2002;346:549 and 557"
-    },
-    {
-      "date": "2013-11-17",
-      "label": "TTM1",
-      "note": "Nielsen, NEJM online 2013-11-17"
-    },
-    {
-      "date": "2015-10-15",
-      "label": "AHA 2015",
-      "note": "AHA guideline update released online 2015-10-15 (Circulation print issue 2015-11-03); TTM 32-36 C"
-    },
-    {
-      "date": "2019-10-02",
-      "label": "HYPERION",
-      "note": "Lascarrou, NEJM online 2019-10-02"
-    },
-    {
-      "date": "2021-06-17",
-      "label": "TTM2",
-      "note": "Dankiewicz, NEJM 2021-06-17"
-    },
-    {
-      "date": "2026-08-05",
-      "label": "ICECAP",
-      "note": "Published 2026-08-05"
-    }
+    {"date": "2002-02-21", "label": "HACA & Bernard", "note": "NEJM 2002;346:549 and 557"},
+    {"date": "2013-11-17", "label": "TTM1", "note": "Nielsen, NEJM online 2013-11-17"},
+    {"date": "2015-10-15", "label": "AHA 2015", "note": "AHA guideline update released online 2015-10-15 (Circulation print issue 2015-11-03); TTM 32-36 C"},
+    {"date": "2019-10-02", "label": "HYPERION", "note": "Lascarrou, NEJM online 2019-10-02"},
+    {"date": "2021-06-17", "label": "TTM2", "note": "Dankiewicz, NEJM 2021-06-17"},
+    {"date": "2026-08-05", "label": "ICECAP", "note": "Published 2026-08-05"}
   ],
+
+  "_how_to_use": "Copy this file to config/config.json (same folder) and edit the values for your site. config.json is gitignored and never shared. Keys starting with '_' are notes and are ignored by the code.",
+  "_site_name": "Short site code, capital letters and digits only (e.g. UCMC, RUSH1). It prefixes every shared output file ({site_name}_01b_cohort_funnel.csv); the disclosure audit and the coordinating center find files by it.",
+  "_data_directory": "Full path of the folder on this computer that directly holds the clif_<table>.parquet files (CLIF 2.1; not in subfolders). The data are only read, never copied or changed. Files named clif_<table>_2.1_beta.parquet / _2.1_concept.parquet (synthetic release naming) are also recognised. On Windows write the path with forward slashes (C:/CLIF/data) or doubled backslashes (C:\\CLIF\\data).",
+  "_timezone": "Your site's local time zone (IANA name). CLIF timestamps are stored in UTC; this zone is only used to assign calendar years/quarters for the secular-trend notebook, and to interpret any timestamp stored without a zone.",
+  "_cohort_mode": "'ohca_icd' = real study cohort (ICD-9/10 cardiac-arrest codes present on admission). 'synthetic_standin' = development-only post-arrest-like cohort for the CLIF synthetic data set, which has no cardiac-arrest codes. Synthetic results are never study results.",
+  "_analysis_cohort": "'primary' (cardiac-arrest codes I46.x / 427.5) or 'expanded' (adds VF/VFL or anoxic brain injury codes + ventilation within 24 h). Used by notebooks 02-10.",
+  "_include_osh_transfers": "Time zero is ED arrival. Transfers from an outside hospital have no ED arrival at your site, so they are excluded by default. true = keep them, using hospital admission time as their time zero (flagged in outputs).",
+  "_time_zero_rule": "Time zero (ED arrival). 'ed_or_first_vital' (study definition) = whichever comes first: the ED arrival timestamp (first ADT location_category = 'ed' in_dttm) or the first vital sign (heart rate, SBP, DBP, MAP, SpO2, respiratory rate, temperature; not height/weight) charted no more than time_zero_vital_lookback_min before it. 'adt_ed' = ADT timestamp only (definition used before 2026-11-05).",
+  "_time_zero_vital_lookback_min": "A vital sign moves time zero only if charted at most this many minutes before the ED arrival timestamp. Earlier vital signs usually belong to an earlier part of the stay: they do not move time zero and the encounter is flagged (01g, 01e).",
+  "_require_imv_primary": "true = the primary cohort must be on invasive mechanical ventilation within 24 h of ED arrival (comatose post-arrest patients who are TTM candidates).",
+  "_temp_c_bounds": "Plausible temperature range in deg C. Readings outside it are set to missing via clifpy's outlier handler. clifpy's generic default is 32-44; this study lowers the floor to 30 because deliberately cooled patients can truly read just under 32. Review notebook 03 (raw distribution) before changing.",
+  "_fever_threshold_c": "Fever = a reading at or above this value when fever_inclusive is true. Study definition (mentor decision 2026-11-05): >= 38.0 C. For the TTM2 / ERC-ESICM 2021 definition use 37.7 with fever_inclusive false (> 37.7).",
+  "_fever_inclusive": "true = fever is a reading >= fever_threshold_c (study); false = strictly above it.",
+  "_nadir_cut_c": "Nadir cutoff in deg C used to define the 'low nadir' group (nadir <= this value in the TTM-proxy window, ttm_proxy_window_h) in notebooks 02, 08, 09 and 10. 34 = classic hypothermia target; 36 = also counts the 36 C arm of TTM1/TTM2. Does not change the sustained-cold proxy (>= 6 h <= 34 C). After changing it, rerun notebooks 02, 08, 09, 10.",
+  "_ttm_proxy_window_h": "TTM-proxy window: hours after time zero over which the nadir and the TTM proxy (>= 6 hourly medians <= 34 C) are measured. Study definition (mentor decision, recorded 2026-11-11): 48 h (0-48 h); 24 h was used before. Allowed 6-72. Notebook 08 compares the nadir / TTM proxy only at landmarks at or after the end of this window (no look-ahead), so with 48 h only the 72 h landmark has them. After changing it, rerun notebooks 02-10.",
+  "_km_sustained_proxy": "Notebook 08: true (study, decided 2026-11-11) = survival is also compared by the TTM proxy (>= 6 hourly medians <= 34 C in the TTM-proxy window), as a KM / log-rank stratum and a Cox exposure, next to the nadir. Same landmark rule as the nadir (72 h only with a 48 h window). false = nadir only (main study before 2026-11-11).",
+  "_landmark_hours": "Exposure windows / survival landmarks (hours after ED arrival). Must include 24 and 72 (notebooks 09, 10 and 12 use them); others up to 72 may be added. Notebooks 04-08 produce their outputs for each of these.",
+  "_bootstrap_reps": "Number of bootstrap resamples (patients drawn with replacement) for 95% CIs around hourly medians.",
+  "_seed": "Fixed random seed so every rerun, at every site, gives identical bootstrap CIs.",
   "_trial_dates": "Landmark publications drawn as vertical lines on the secular-trend plots and used to define practice eras. Add or edit entries freely."
 }
