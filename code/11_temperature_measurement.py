@@ -662,20 +662,6 @@ def _(cfg, cohort, con, fmt_median_iqr, fmt_n_pct, meas, pd):
     return (b9c_no_limit,)
 
 
-@app.cell
-def _(low_profiles, pd, raw):
-    _lp = low_profiles.reset_index() if "encounter_id" not in low_profiles.columns else low_profiles
-    _sel = _lp[_lp["window"].str.startswith("0–24") & _lp["group"].str.startswith("No reading")]
-    _ids = _sel["encounter_id"]
-    _r = raw[raw["encounter_id"].isin(_ids)]
-    pd.DataFrame({
-        "any raw temp ever": _ids.isin(_r["encounter_id"]).values,
-        "first raw temp (h)": _ids.map(_r.groupby("encounter_id")["hours"].min()).values,
-        "died": _sel["in_hosp_death"].values,
-    })
-    return
-
-
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
