@@ -454,6 +454,8 @@ def spec_09(g, pub):
 
 def _indicator(col: str) -> str | None:
     s = col.lower()
+    if "(°c)" in s:
+        return None
     for key in ("nadir", "febrile", "paralytic"):
         if key in s and not s.startswith("median"):
             return key
@@ -473,7 +475,7 @@ def spec_10(g, pub):
     a_name, a = g.table("10a")
     n, a_cells = {}, {}                       # 10a n per quarter; (indicator, quarter) -> count cell
     if a is not None:
-        n = {i: g.count(a_name, i, "n", priority=MAIN, nan="none") for i in a.index}
+        n = {i: g.count(a_name, i, "n", priority=MAIN) for i in a.index}
         g.add(N, list(n.values()))
         for col in a.columns:
             k = _indicator(col)
