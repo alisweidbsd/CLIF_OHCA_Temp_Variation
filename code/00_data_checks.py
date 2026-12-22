@@ -329,15 +329,22 @@ def _(mo):
 def _(cfg, con, fmt_count, pd, read_table, tables_ok):
     _ed = read_table(cfg, "adt", ["in_dttm"], where="location_category = 'ed'", con=con)
     _ed_local = _ed["in_dttm"].dt.tz_convert(cfg.timezone)
+    # False = no adt row is an ED arrival with a time. There is then no month to format (a missing date
+    # raises "NaTType does not support strftime"); the last cell stops with the reason instead.
+    has_ed_arrivals = bool(_ed_local.notna().any())
+
+    def _month(t):
+        return t.strftime("%Y-%m") if has_ed_arrivals else "none found"
+
     _hosp = read_table(cfg, "hospitalization", ["admission_dttm"], con=con)
     _years = _hosp["admission_dttm"].dt.tz_convert(cfg.timezone).dt.year.value_counts().sort_index()
     data_date_span = pd.DataFrame(
-        [{"Measure": "First ED arrival (month, site time)", "Value": _ed_local.min().strftime("%Y-%m")},
-         {"Measure": "Last ED arrival (month, site time)", "Value": _ed_local.max().strftime("%Y-%m")}]
+        [{"Measure": "First ED arrival (month, site time)", "Value": _month(_ed_local.min())},
+         {"Measure": "Last ED arrival (month, site time)", "Value": _month(_ed_local.max())}]
         + [{"Measure": f"Hospitalizations admitted in {int(y)}", "Value": fmt_count(n)} for y, n in _years.items()]
     )
     data_date_span
-    return (data_date_span,)
+    return data_date_span, has_ed_arrivals
 
 
 @app.cell
@@ -347,6 +354,7 @@ def _(
     data_date_span,
     date_time_check,
     file_check,
+    has_ed_arrivals,
     has_joined_id,
     mcide_check,
     mo,
@@ -365,6 +373,11 @@ def _(
 
     # Stop the pipeline here (run_all.py) if a required table/column is missing.
     assert not blocking_problems, f"Data check failed: {blocking_problems}"
+    # ... or if there is no ED arrival, because time zero cannot be set (00a-00d are already written).
+    assert has_ed_arrivals, (
+        "No ED arrivals found: no adt row has location_category = 'ed' with an in_dttm, and time zero is ED "
+        "arrival. The adt rows of 00c list the location_category values this site uses."
+    )
     mo.callout(
         mo.md(
             f"All required tables and columns found. `hospitalization_joined_id` "

@@ -192,6 +192,7 @@ uv run python run_all.py
 | `No file for CLIF table '…'` | `data_directory` is not the folder holding `clif_<table>.parquet` | the message lists what was found; point at the right subfolder |
 | `… .parquet not found … created by notebook …` / `run the main study first` | an earlier notebook has not run | `uv run python run_all.py` |
 | `CLIF table '…' column '…_dttm' is stored as VARCHAR` | timestamps stored as text | fix in the site ETL; see notebook 00b |
+| `No ED arrivals found` (00) | no `adt` row has `location_category = 'ed'` with an `in_dttm` | the `adt` rows of 00c list the site's values; map the emergency department to `ed` in the site ETL |
 | `The analysis cohort is empty` (01) | a cohort step removed every encounter | read 01b (which step), then 00c (category values; `NOT FOUND` rows) and 01d (arrest-code paths) |
 | `This notebook expects the study settings …` (12) | `ttm_proxy_window_h` / fever settings changed | restore 48 h and ≥ 38.0 °C in `config.json` |
 | A notebook gains a `# /// script` header | marimo extension sandbox | delete the header; select the `.venv` kernel |
