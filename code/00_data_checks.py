@@ -12,12 +12,14 @@ def _():
     from utils.clif_io import (
         OPTIONAL_TABLES,
         REQUIRED_COLUMNS,
+        canonical_values,
         category_counts,
         connect,
         describe_folder,
         is_tz_aware_type,
         mcide_permissible_values,
         read_table,
+        resolve_columns,
         resolve_table_path,
         row_count,
         table_exists,
@@ -32,6 +34,7 @@ def _():
         PARALYTICS,
         REQUIRED_COLUMNS,
         VASOPRESSORS,
+        canonical_values,
         category_counts,
         connect,
         describe_folder,
@@ -42,6 +45,7 @@ def _():
         mo,
         pd,
         read_table,
+        resolve_columns,
         resolve_table_path,
         row_count,
         synthetic_banner,
@@ -133,7 +137,8 @@ def _(
             if not _optional:
                 blocking_problems.append(f"table {_table} not found")
             continue
-        _missing = [c for c in _cols if c not in table_schema(con, _path)]
+        _have = {name.lower() for name in table_schema(con, _path)}   # column names in any letter case
+        _missing = [c for c in _cols if c.lower() not in _have]
         if _missing and not _optional:
             blocking_problems.append(f"{_table} missing {_missing}")
         _rows.append({
@@ -146,8 +151,8 @@ def _(
 
     # hospitalization_joined_id is optional in CLIF 2.1; when present, notebook 01
     # uses it to link an ED encounter to the inpatient stay that follows it.
-    has_joined_id = table_exists(cfg, "hospitalization") and "hospitalization_joined_id" in table_schema(
-        con, resolve_table_path(cfg.data_directory, "hospitalization"))
+    has_joined_id = table_exists(cfg, "hospitalization") and "hospitalization_joined_id" in {
+        name.lower() for name in table_schema(con, resolve_table_path(cfg.data_directory, "hospitalization"))}
     file_check = pd.DataFrame(_rows)
     file_check
     return blocking_problems, file_check, has_joined_id
@@ -233,6 +238,8 @@ def _(mo):
     Allowed values come from clifpy's packaged CLIF 2.1 schema. Rows marked
     **NOT FOUND** are values a later notebook filters on but which do not occur at this
     site — the related output will be empty, so check the site's mapping first.
+    A value in another letter case than CLIF 2.1 (e.g. `imv`, `expired`, `icd10cm`) is read as
+    the CLIF 2.1 spelling by every notebook (`utils/clif_io.py`); the table shows what it is read as.
     """)
     return
 
@@ -241,13 +248,17 @@ def _(mo):
 def _(
     PARALYTICS,
     VASOPRESSORS,
+    canonical_values,
     category_counts,
     cfg,
     con,
     fmt_count,
     mcide_permissible_values,
     pd,
+    resolve_columns,
+    resolve_table_path,
     table_exists,
+    table_schema,
     tables_ok,
 ):
     # (table, column, values this study filters on)
@@ -270,21 +281,30 @@ def _(
     for _table, _col, _used in _checks:
         if not table_exists(cfg, _table):
             continue
+        _path = resolve_table_path(cfg.data_directory, _table)
+        _schema = table_schema(con, _path)
+        _src = resolve_columns(_schema, [_col]).get(_col)   # the column's name in the file (any letter case)
+        if _src is None:   # 00a reports the missing column
+            continue
         _allowed = mcide_permissible_values(_table, _col)
         _allowed_lower = {a.lower() for a in _allowed or []}
-        _found = category_counts(cfg, _table, _col, con)
+        # Values every notebook reads in the CLIF 2.1 spelling instead (e.g. 'imv' -> 'IMV').
+        _read_as = canonical_values(con, _path, _table, _col, _src) if _schema[_src].startswith("VARCHAR") else {}
+        _found = category_counts(cfg, _table, _src, con)
         for _value, _n in zip(_found["value"], _found["n_rows"]):
             if _allowed is None:
                 _status = "no CLIF list"
             elif _value in _allowed:
                 _status = "yes"
+            elif _value in _read_as:
+                _status = f"case differs from CLIF 2.1 (read as {_read_as[_value]})"
             elif str(_value).lower() in _allowed_lower:
                 _status = "case differs from CLIF 2.1"
             else:
                 _status = "NOT in CLIF 2.1 list"
             _rows.append({"Table": _table, "Column": _col, "Value": _value,
                           "Rows": fmt_count(_n), "Allowed in CLIF 2.1": _status,
-                          "Used by this study": "yes" if _value in _used else ""})
+                          "Used by this study": "yes" if _read_as.get(_value, _value) in _used else ""})
         _found_lower = {str(v).lower() for v in _found["value"]}
         for _value in _used:
             if _value.lower() not in _found_lower:
