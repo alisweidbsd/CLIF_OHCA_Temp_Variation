@@ -117,6 +117,10 @@ class Grid:
         if pd.isna(raw) or str(raw).strip() == "":
             if d is not None and d.state in (SHOWN, CONST) and d.value == 0:
                 state, value = SHOWN, 0.0
+            elif d is not None and d.state in (PRIMARY, MASKED):
+                # Blank because the denominator is hidden (e.g. a quarter of 1-10 patients), so the count
+                # can also be 0, which needs no protection. It is still flagged if it works out as 1-10.
+                state, value = MASKED, None
             else:
                 state, value = PRIMARY, None
         elif isinstance(raw, str) and raw.strip() == SECONDARY:

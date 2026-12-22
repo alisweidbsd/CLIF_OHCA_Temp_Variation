@@ -103,6 +103,36 @@ def test_10a_quarter_cannot_be_read_off_02a():
     assert out["10a_quarterly_temp_management"]["% nadir ≤ 34 °C (0–48 h)"].isna().sum() >= 2
 
 
+def _10a_with_a_small_quarter(nadir_pct):
+    """The first quarter has 7 patients, so its n and every percentage are blank (cohort N = 127)."""
+    return {"10a_quarterly_temp_management": _10a([np.nan, *nadir_pct], n=(pd.NA, 40, 40, 40)).astype({"n": "Int64"})}
+
+
+def test_10a_small_quarter_is_not_the_cohort_minus_the_others():
+    t = _10a_with_a_small_quarter([37.5, 37.5, 37.5])
+    assert audit_tables(t, {"N": 127})                     # 127 - (40 + 40 + 40) = 7
+    out = protect_tables(t, {"N": 127})
+    assert audit_tables(out, {"N": 127}) == []
+    assert out["10a_quarterly_temp_management"]["n"].isna().sum() == 2
+
+
+def test_10a_small_quarter_with_a_count_of_zero_does_not_stop_the_notebook():
+    # Nobody at the site had the indicator, so the small quarter's count works out as 0. That is not a
+    # count of 1-10: nothing to hide (this used to raise "Cannot protect ...").
+    pub = {"N": 127, "indicator_totals": {"nadir": 0}}
+    out = protect_tables(_10a_with_a_small_quarter([0.0, 0.0, 0.0]), pub)
+    assert audit_tables(out, pub) == []
+    assert out["10a_quarterly_temp_management"]["% nadir ≤ 34 °C (0–48 h)"].tolist()[1:] == [0.0, 0.0, 0.0]
+
+
+def test_10a_small_quarter_with_a_count_of_1_to_10_is_still_protected():
+    pub = {"N": 127, "indicator_totals": {"nadir": 50}}    # 50 - (15 + 15 + 15) = 5 in the small quarter
+    t = _10a_with_a_small_quarter([37.5, 37.5, 37.5])
+    assert any("nadir" in line for line in audit_tables(t, pub))
+    out = protect_tables(t, pub)
+    assert audit_tables(out, pub) == []
+
+
 def _10f(survived, died, all_n):
     rows = []
     for period, bin_ in [*[(f"2019Q{i}", "Quarter") for i in range(1, 5)], ("2019", "Year")]:
