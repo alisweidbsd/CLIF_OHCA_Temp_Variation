@@ -198,6 +198,7 @@ uv run python run_all.py
 |---|---|---|
 | `ModuleNotFoundError` (`utils`, `marimo`, `clifpy`) | running on the wrong Python | use `uv run …`, or select the `.venv` kernel in VS Code |
 | `No file for CLIF table '…'` | `data_directory` is not the folder holding `clif_<table>.parquet` | the message lists what was found; point at the right subfolder |
+| `No ED arrivals found` (00) | no `adt` row has `location_category = 'ed'` with an `in_dttm` | the `adt` rows of 00c list the site's values; map the emergency department to `ed` in the site ETL |
 | `… .parquet not found … created by notebook …` / `run the main study first` | an earlier notebook has not run | `uv run python run_all.py` |
 | `CLIF table '…' column '…_dttm' is stored as VARCHAR` | timestamps stored as text | fix in the site ETL; see notebook 00b |
 | `This notebook expects the study settings …` (12) | `ttm_proxy_window_h` / fever settings changed | restore 48 h and ≥ 38.0 °C in `config.json` |
