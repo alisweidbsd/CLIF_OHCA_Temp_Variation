@@ -1,8 +1,7 @@
 # Temperature management and variability after out-of-hospital cardiac arrest — CLIF 2.1 site kit
 
-> **Buddy test status: NOT YET TESTED.** This kit must be run by an independent site and pass
-> (`BUDDY_TEST_REPORT.md`) before it is sent to the CLIF consortium. Reviewers start with
-> `BUDDY_CODER_GUIDE.md`.
+> **Buddy test status: PASSED at Emory University on 2026-12-15** (`BUDDY_TEST_REPORT.md`).
+> Reviewers start with `BUDDY_CODER_GUIDE.md`.
 
 | | |
 |---|---|
@@ -50,6 +49,8 @@ In adults admitted after out-of-hospital cardiac arrest (OHCA):
 
 Notebook 00 checks every table, column, timestamp type and mCIDE category before anything else runs.
 A missing optional table drops only the parts that need it (the notebook says so).
+Letter case does not matter: category values such as `imv`, `female` or `icd10cm` are read as the CLIF
+2.1 spelling (`IMV`, `Female`, `ICD10CM`), and column names are matched in any case (`utils/clif_io.py`).
 
 ## Quick start for a site
 
@@ -84,14 +85,6 @@ uv run python run_all.py
 ```
 
 **Synthetic test:** set `"cohort_mode": "synthetic_standin"` and point `data_directory` at the [CLIF synthetic data set](https://clif-icu.com). Everything runs end to end into `output/synthetic_demo/`, with a `SYNTHETIC_` prefix and a red banner. These are **not** OHCA results.
-
-## Developer checks
-
-```bash
-uv run pytest                                 # unit tests on hand-built examples (no CLIF data)
-uv run marimo check code/[0-9]*.py code/D1_*.py coordinating_center/pool_sites.py   # notebook structure
-OHCA_CONFIG_PATH=<synthetic config> uv run python run_all.py   # full synthetic run
-```
 
 ## What runs, in order
 
@@ -190,7 +183,6 @@ On Windows PowerShell, set the config path first:
 $env:OHCA_CONFIG_PATH = "path/to/synthetic_config.json"
 uv run python run_all.py
 ```
-=======
 
 ## Troubleshooting
 
@@ -201,5 +193,6 @@ uv run python run_all.py
 | `No ED arrivals found` (00) | no `adt` row has `location_category = 'ed'` with an `in_dttm` | the `adt` rows of 00c list the site's values; map the emergency department to `ed` in the site ETL |
 | `… .parquet not found … created by notebook …` / `run the main study first` | an earlier notebook has not run | `uv run python run_all.py` |
 | `CLIF table '…' column '…_dttm' is stored as VARCHAR` | timestamps stored as text | fix in the site ETL; see notebook 00b |
+| `The analysis cohort is empty` (01) | a cohort step removed every encounter | read 01b (which step), then 00c (category values; `NOT FOUND` rows) and 01d (arrest-code paths) |
 | `This notebook expects the study settings …` (12) | `ttm_proxy_window_h` / fever settings changed | restore 48 h and ≥ 38.0 °C in `config.json` |
 | A notebook gains a `# /// script` header | marimo extension sandbox | delete the header; select the `.venv` kernel |
