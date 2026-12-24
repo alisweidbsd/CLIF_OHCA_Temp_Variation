@@ -653,7 +653,8 @@ def _(CARDIAC_ARREST, analysis_cohort, cfg, datetime, pd):
         ("Temperature", "at least one vitals temp_c reading 0-72 h after time zero"),
         ("Plausible temperature range (notebook 03)", f"{_lo:g}-{_hi:g} C via clifpy outlier handling"),
         ("Fever", f"temperature {cfg.fever_op} {cfg.fever_threshold_c:g} C"),
-        ("Study period (ED arrivals in cohort)", f"{_span.min():%Y-%m} to {_span.max():%Y-%m}"),
+        ("Study period (ED arrivals in cohort)", f"{_span.min():%Y-%m} to {_span.max():%Y-%m}"
+         if _span.notna().any() else "no patients in the analysis cohort (see the message below)"),
         ("Run at", datetime.now().isoformat(timespec="seconds")),
     ], columns=["Setting", "Value"])
     definition
@@ -681,7 +682,7 @@ def _(
     ]
     update_manifest(cfg, "01_cohort", _written)
     assert len(analysis_cohort) > 0, (
-        "The analysis cohort is empty. In 'ohca_icd' mode check 00c (diagnosis_code_format, poa_present) "
+        "The analysis cohort is empty. Check 01b (which step removed everyone), 00c (category values and diagnosis_code_format, poa_present) "
         "and 01d (code paths)."
     )
     mo.callout(mo.md(f"Analysis cohort: **{len(analysis_cohort):,} encounters**. "
