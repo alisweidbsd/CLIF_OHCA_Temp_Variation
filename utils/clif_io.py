@@ -5,7 +5,8 @@ millions of rows. DuckDB reads only the columns and rows a notebook asks for
 (e.g. temperature rows for the cohort), so memory stays small at every site.
 
 Conventions enforced here (CLIF 2.1 rules):
-  * ID columns are always text (VARCHAR), even if a site stored them as numbers.
+  * ID columns are always text (VARCHAR), even if a site stored them as numbers. An ID stored
+    as a decimal number in one table reads as '12345', not '12345.0', so it matches the others.
   * Timestamps come back timezone-aware in UTC. A timestamp column stored
     without a zone is interpreted as site-local time (config "timezone") and
     converted to UTC - the same convention clifpy uses. A *_dttm column stored
@@ -221,12 +222,23 @@ def is_tz_aware_type(dtype: str) -> bool:
     return "TIME ZONE" in dtype or dtype.startswith("TIMESTAMPTZ")
 
 
+def is_float_type(dtype: str) -> bool:
+    """DuckDB floating-point / decimal types: an ID stored this way reads as '12345.0' as text."""
+    return dtype.upper().startswith(("DOUBLE", "FLOAT", "REAL", "DECIMAL", "NUMERIC"))
+
+
+def _id_text(col: str, dtype: str, file_column: str | None = None) -> str:
+    """SQL for an ID column as text; 12345.0 -> '12345', the same text as an integer or text ID."""
+    q = f'"{file_column or col}"'
+    return f"CAST(CAST({q} AS BIGINT) AS VARCHAR)" if is_float_type(dtype) else f"CAST({q} AS VARCHAR)"
+
+
 def _select_expr(col: str, dtype: str, site_tz: str, file_column: str | None = None) -> str:
     """SELECT expression returning CLIF column `col`, read from `file_column` (its name in the file,
     if that differs in letter case)."""
     q, out = f'"{file_column or col}"', f'"{col}"'
     if col in ID_COLUMNS:
-        return f"CAST({q} AS VARCHAR) AS {out}"
+        return f"{_id_text(col, dtype, file_column)} AS {out}"
     if is_tz_aware_type(dtype):
         # Already UTC. The cast matters for TIMESTAMPTZ_NS (nanosecond), which DuckDB
         # would otherwise hand to pandas without its time zone.
@@ -275,7 +287,7 @@ def read_table(
     path = resolve_table_path(cfg.data_directory, table)
     schema = table_schema(con, path)
     columns = list(columns or schema)
-    names = resolve_columns(schema, [*columns, *optional_columns])
+    names = resolve_columns(schema, [*columns, *optional_columns, *ID_COLUMNS])
     missing = [c for c in columns if c not in names]
     if missing:
         raise KeyError(f"CLIF table '{table}' ({path.name}) is missing required columns: {missing}")
@@ -289,7 +301,9 @@ def read_table(
     if hospitalization_ids is not None:
         ids = pd.DataFrame({"hospitalization_id": pd.Series(hospitalization_ids, dtype=str).unique()})
         con.register("_ids", ids)
-        filters.append('CAST("hospitalization_id" AS VARCHAR) IN (SELECT hospitalization_id FROM _ids)')
+        hid = names.get("hospitalization_id", "hospitalization_id")
+        filters.append(f"{_id_text('hospitalization_id', schema.get(hid, 'VARCHAR'), hid)} "
+                       "IN (SELECT hospitalization_id FROM _ids)")
     source = _canonical_source(con, path, table, schema, [*columns, *optional_columns], where)
     sql = f"SELECT {', '.join(exprs)} FROM {source}"
     if filters:

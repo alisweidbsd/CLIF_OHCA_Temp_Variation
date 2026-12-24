@@ -2,8 +2,9 @@
 
 All diagnosis codes are compared after normalisation (upper case, dots and
 spaces removed), so "I46.9", "i46.9" and "I469" are treated the same.
-Every diagnosis code must be present on admission (poa_present == 1) so that
-cardiac arrests that happened inside the hospital are not counted as OHCA.
+Every diagnosis code must be present on admission (poa_present 1, or Y at sites
+that store it as text) so that cardiac arrests that happened inside the hospital
+are not counted as OHCA.
 
 hospital_diagnosis is finalised after discharge, so it is used ONLY to define
 who is in the cohort - never as a predictor.
@@ -63,6 +64,16 @@ def normalize_format(fmt: pd.Series) -> pd.Series:
     return fmt.astype("string").str.upper().str.replace(r"[^A-Z0-9]", "", regex=True)
 
 
+# hospital_diagnosis.poa_present: 1 / 0 in CLIF 2.1, Y / N at some sites (the MAP kit reads both too).
+# Every other value (empty, U = unknown, W = clinically undetermined) is not counted as present.
+POA_YES = {"1", "y", "yes", "true", "t"}
+
+
+def is_present_on_admission(flag: pd.Series) -> pd.Series:
+    text = flag.astype("string").str.strip().str.lower().str.replace(r"\.0+$", "", regex=True)   # 1.0 -> 1
+    return text.isin(POA_YES)
+
+
 def flag_code_paths(dx: pd.DataFrame) -> pd.DataFrame:
     """One row per hospitalization_id with a True/False column per code path.
 
@@ -73,7 +84,7 @@ def flag_code_paths(dx: pd.DataFrame) -> pd.DataFrame:
         code=normalize_code(dx["diagnosis_code"]),
         fmt=normalize_format(dx["diagnosis_code_format"]),
     )
-    d = d[pd.to_numeric(d["poa_present"], errors="coerce") == 1]
+    d = d[is_present_on_admission(d["poa_present"])]
     out = pd.DataFrame({"hospitalization_id": d["hospitalization_id"].unique()})
     for path, codes in CODE_PATHS.items():
         for version, code_list in codes.items():
