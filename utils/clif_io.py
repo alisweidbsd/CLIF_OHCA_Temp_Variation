@@ -106,11 +106,16 @@ def resolve_table_path(data_directory: Path | str, table: str) -> Path:
 
 
 def table_exists(cfg: StudyConfig, table: str) -> bool:
+    """Can the study use this table? An optional table without a column the study needs counts as not
+    available, so its output is skipped (as notebook 00a says) and the rest of the study runs."""
     try:
-        resolve_table_path(cfg.data_directory, table)
-        return True
+        path = resolve_table_path(cfg.data_directory, table)
     except FileNotFoundError:
         return False
+    if table not in OPTIONAL_TABLES:
+        return True
+    needed = REQUIRED_COLUMNS[table]
+    return set(needed) <= set(resolve_columns(table_schema(connect(), path), needed))
 
 
 def table_schema(con: duckdb.DuckDBPyConnection, path: Path) -> dict[str, str]:

@@ -48,7 +48,7 @@ In adults admitted after out-of-hospital cardiac arrest (OHCA):
 | *optional* `crrt_therapy`, `ecmo_mcs` | hospitalization_id, recorded_dttm (+ device / setting columns) | Table 1, D1 |
 
 Notebook 00 checks every table, column, timestamp type and mCIDE category before anything else runs.
-A missing optional table drops only the parts that need it (the notebook says so).
+A missing optional table, or one without a column listed above, drops only the parts that need it (the notebook says so).
 Letter case does not matter: category values such as `imv`, `female` or `icd10cm` are read as the CLIF
 2.1 spelling (`IMV`, `Female`, `ICD10CM`), and column names are matched in any case (`utils/clif_io.py`).
 `poa_present` may be 1 / 0 or Y / N, and an ID stored as a decimal in one table (`12345.0`) is read as `12345`.

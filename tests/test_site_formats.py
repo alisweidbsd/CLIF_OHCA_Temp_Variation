@@ -6,11 +6,12 @@ the same cohort from both; when nobody qualifies it must say so, after writing i
 import importlib.util
 import json
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
-from utils.clif_io import connect, read_table, table_sql
+from utils.clif_io import connect, read_table, table_exists, table_sql
 from utils.codes import is_present_on_admission
 from utils.config import ENV_CONFIG_OVERRIDES, ENV_CONFIG_PATH, OUTPUT_PARTS, PROJECT_ROOT, load_config
 
@@ -86,6 +87,17 @@ def test_present_on_admission_flag():
     assert is_present_on_admission(pd.Series(yes, dtype=object)).all()
     assert not is_present_on_admission(pd.Series(no, dtype=object)).any()
     assert is_present_on_admission(pd.Series([1, None, 0])).tolist() == [True, False, False]     # stored as 1.0 / 0.0
+
+
+def test_optional_table_without_a_needed_column_is_skipped(tmp_path):
+    cfg = SimpleNamespace(data_directory=tmp_path)
+    labs = pd.DataFrame({"hospitalization_id": ["1"], "Lab_Collect_Dttm": [pd.Timestamp("2024-03-01", tz="UTC")],
+                         "lab_category": ["lactate"], "lab_value_numeric": [2.0]})
+    assert not table_exists(cfg, "labs")
+    labs.drop(columns="Lab_Collect_Dttm").to_parquet(tmp_path / "clif_labs.parquet")
+    assert not table_exists(cfg, "labs")
+    labs.to_parquet(tmp_path / "clif_labs.parquet")       # a column name in another letter case is found
+    assert table_exists(cfg, "labs")
 
 
 def test_decimal_ids_read_as_whole_numbers(run_01, tmp_path):
